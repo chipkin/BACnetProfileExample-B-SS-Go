@@ -260,7 +260,7 @@ func run() int {
 	// does not include. It is loaded at run time (cgobridge, through the stack's
 	// own adapter in DLL mode - LoadBACnetFunctions() in the C++ edition), from
 	// the folder that holds this executable or, in a development checkout, from
-	// submodules/cas-bacnet-stack/bin/. No other BACnetStack_* call may come
+	// submodules/cas-bacnet-stack/dist/. No other BACnetStack_* call may come
 	// before it. --help and --version still work without it.
 	arguments := os.Args[1:]
 	stackFolder, searchedFolders := cgobridge.FindStackLibrary()

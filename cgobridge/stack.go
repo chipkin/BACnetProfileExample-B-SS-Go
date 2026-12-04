@@ -14,7 +14,7 @@
 // BACnet Stack"). Nothing from the stack is copied into this repository.
 //
 // FindStackLibrary() looks for the library in the executable's folder first,
-// then, for a development checkout, in submodules/cas-bacnet-stack/bin/ above
+// then, for a development checkout, in submodules/cas-bacnet-stack/dist/ above
 // it (where README "Build" builds it).
 //
 // cgo cannot call a C function-pointer variable from Go, so each stack call
@@ -79,7 +79,7 @@ func StackLibraryFileName() string {
 
 // FindStackLibrary looks for the stack library in the run directory (the
 // folder that holds this executable) and then, for a development checkout, in
-// submodules/cas-bacnet-stack/bin/ in that folder or one of its parents.
+// submodules/cas-bacnet-stack/dist/ in that folder or one of its parents.
 // It returns the folder it was found in ("" if none) and every folder it
 // looked in, in order.
 func FindStackLibrary() (found string, searched []string) {
@@ -94,9 +94,9 @@ func FindStackLibrary() (found string, searched []string) {
 		runDirectory := filepath.Dir(executable)
 		candidates = append(candidates, runDirectory)
 		for directory, level := runDirectory, 0; level < 3; level++ {
-			bin := filepath.Join(directory, "submodules", "cas-bacnet-stack", "bin")
-			if info, err := os.Stat(bin); err == nil && info.IsDir() {
-				candidates = append(candidates, bin)
+			dist := filepath.Join(directory, "submodules", "cas-bacnet-stack", "dist")
+			if info, err := os.Stat(dist); err == nil && info.IsDir() {
+				candidates = append(candidates, dist)
 				break
 			}
 			parent := filepath.Dir(directory)

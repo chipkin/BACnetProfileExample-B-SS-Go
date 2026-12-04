@@ -171,7 +171,7 @@ This is a **self-contained** project. It ships:
 - `submodules/cas-bacnet-stack/` - the **CAS BACnet Stack as a git submodule**
   (private; requires a license - see above). cgo includes its
   `source/CASBACnetStackDLL.h` in place; its CMake build produces the shared
-  library, which `cmake --install` puts in its own `bin/` folder.
+  library, which `cmake --install` puts in its own `dist/` folder.
 
 ## Prerequisites
 
@@ -199,7 +199,7 @@ Already cloned without `--recursive`? Run `git submodule update --init --recursi
 
 ### 1. Build the CAS BACnet Stack library from the submodule
 
-The library goes into the submodule's own `bin/` folder, where the example
+The library goes into the submodule's own `dist/` folder, where the example
 finds it at run time when it is run from this checkout. Do not commit it to this
 repository (it is gitignored, and never part of a release).
 
@@ -207,7 +207,7 @@ The stack has **one build, CMake** (`CMakeLists.txt` and `CMakePresets.json`
 in the submodule; its README's "Building and testing" and AGENTS.md
 "Building" list the presets). Each preset builds into
 `submodules/cas-bacnet-stack/build-<preset>/`, and `cmake --install
-build-<preset>` copies the library into the submodule's `bin/`, under exactly
+build-<preset>` copies the library into the submodule's `dist/`, under exactly
 the name the example loads. It is a customer-interface build (no test-tool
 exports). Run the commands from the submodule's folder, because `cmake
 --preset` reads `CMakePresets.json` from the current directory.
@@ -220,7 +220,7 @@ Visual Studio 2022). PowerShell or a Developer Prompt:
 cd submodules\cas-bacnet-stack
 cmake --preset windows-x64-dll
 cmake --build --preset windows-x64-dll-release
-cmake --install build-windows-x64-dll --config Release   # -> bin\CASBACnetStack_x64_Release.dll
+cmake --install build-windows-x64-dll --config Release   # -> dist\CASBACnetStack_x64_Release.dll
 cd ..\..
 ```
 
@@ -234,11 +234,11 @@ static-library name and stays in the build tree; the example does not need it
 cd submodules/cas-bacnet-stack
 cmake --preset linux-x64-release-shared
 cmake --build --preset linux-x64-release-shared
-cmake --install build-linux-x64-release-shared   # -> bin/libCASBACnetStack_x64_Release.so
+cmake --install build-linux-x64-release-shared   # -> dist/libCASBACnetStack_x64_Release.so
 cd ../..
 ```
 
-The stack's own `.gitignore` already ignores `build-*/` and `bin/`, so the
+The stack's own `.gitignore` already ignores `build-*/` and `dist/`, so the
 submodule stays clean. Only the **Release** library is used: the adapter loads
 `CASBACnetStack_x64_Release` (`BACNET_LIB_FILE`).
 
@@ -267,7 +267,7 @@ The executable loads the stack library at run time (not the operating system
 at start-up), from the first of these folders that has it:
 
 1. the **run directory** - the folder that holds the executable;
-2. in a development checkout, `submodules/cas-bacnet-stack/bin/` (found by
+2. in a development checkout, `submodules/cas-bacnet-stack/dist/` (found by
    looking upwards from the executable's folder) - so `build/BACnetExampleBSS`
    in this checkout needs no set-up.
 
@@ -382,7 +382,7 @@ The scripts are the C++ edition's `tests/`, with this port's default port
 | `failure_modes_test.py` | **The Failure Modes.** Breaks the simulated sensor wire: `Reliability` `open-loop`, `Status_Flags` FAULT, a frozen reading; repairs it: all clear, the reading moves. Then the errors for an unknown object / property / array index, and the Reject for a WriteProperty. |
 
 Run them all after the build (the executable finds the library in the
-submodule's `bin/`, see [Run](#run)):
+submodule's `dist/`, see [Run](#run)):
 
 ```bash
 python tests/run_wire_tests.py                    # default --exe build/BACnetExampleBSS(.exe), --port 47822

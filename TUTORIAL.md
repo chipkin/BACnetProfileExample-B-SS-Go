@@ -233,7 +233,7 @@ callbacks in `property_dispatch.go`.)
 
 | Symptom | Cause / fix |
 |---------|-------------|
-| `ERROR: This example cannot run without the CAS BACnet Stack library.` (exit code 1) | The stack library is in none of the folders the message lists. Build it from the submodule (README "Build", step 1) and put it next to the executable, or run the executable from this checkout (it also looks in `submodules/cas-bacnet-stack/bin/`). |
+| `ERROR: This example cannot run without the CAS BACnet Stack library.` (exit code 1) | The stack library is in none of the folders the message lists. Build it from the submodule (README "Build", step 1) and put it next to the executable, or run the executable from this checkout (it also looks in `submodules/cas-bacnet-stack/dist/`). |
 | `Error: failed to load the CAS BACnet Stack from <folder>: ...` | The library was found but could not be used: a different architecture (it must be x64), a stack from another major version (`stack API major version ...`), or a missing export (`missing export: ...` - a wrong or corrupt build). Rebuild it from the submodule at this Stack Pin. |
 | `go build`: `cgo: C compiler "gcc" not found` | cgo needs a gcc. On Windows install MinGW-w64 (MSYS2) and put its `bin` on `PATH`. |
 | `go build`: `CASBACnetStackDLL.h: No such file or directory` | Submodules not checked out: `git submodule update --init --recursive`. |
