@@ -24,7 +24,7 @@
 // Where the library is loaded from: the adapter opens BACNET_LIB_FILE.
 //   - Windows: the default, the bare name "CASBACnetStack_x64_Release.dll", which
 //     LoadLibrary looks for in the executable's folder first. For the submodule
-//     bin/ fallback, cgobridge_load_stack() adds that folder with SetDllDirectory.
+//     dist/ fallback, cgobridge_load_stack() adds that folder with SetDllDirectory.
 //   - Linux: the default is "./libCASBACnetStack_x64_Release.so", relative to the
 //     CURRENT directory, not the executable's - so this file defines
 //     BACNET_LIB_FILE (the adapter's documented override) as the full path the

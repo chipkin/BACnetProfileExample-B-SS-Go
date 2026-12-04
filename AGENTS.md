@@ -67,11 +67,11 @@ go vet . ./cgobridge ./common
 `go build` does not build the stack's shared library - that is the separate
 CMake step in README "Build". CMake is the stack's only build: it no longer has
 `projects/msvs/` or `projects/linux/` (removed before `6.x` @ `29b83de6`).
-`cmake --install` puts the library in the submodule's `bin/`, where the example
+`cmake --install` puts the library in the submodule's `dist/`, where the example
 loads it from. Always a customer-interface build, never the test-tool library.
 A gcc must be on `PATH` for cgo (MinGW-w64 on Windows). Do not use `./...`: it
 walks into the submodule's own Go files. **Never commit or release the stack's
-DLL / `.so`** - it lives in the submodule's `bin/` (gitignored there), and
+DLL / `.so`** - it lives in the submodule's `dist/` (gitignored there), and
 `git ls-files | grep -iE '\.(dll|so|node|lib|a)$'` must print nothing.
 
 ## Run
@@ -82,7 +82,7 @@ DLL / `.so`** - it lives in the submodule's `bin/` (gitignored there), and
 
 The stack library is loaded at run time (the stack's `adapters/cpp/` in DLL mode,
 compiled in place by `cgobridge/stack_adapter.c`) from the executable's folder,
-else from `submodules/cas-bacnet-stack/bin/`; without it the program prints the
+else from `submodules/cas-bacnet-stack/dist/`; without it the program prints the
 series' missing-library message (rule 2b) and exits 1. Interactive commands: `h`, `q`, `u`, `d`, each followed by
 Enter.
 
