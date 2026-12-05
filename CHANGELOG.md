@@ -59,6 +59,9 @@ All notable changes to this example. The format is based on
 - **TODO.md** no longer has a section about an internal test tool, and the
   long note about the stack's Go adapter is one item, naming the stack issue
   without a link the reader cannot open.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step's comment no longer uses
+  internal terms.
 
 ### Fixed
 
