@@ -5,6 +5,26 @@ All notable changes to this example. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **DeviceCommunicationControl (DM-DCC-B), an extra B-SS does not require.**
+  `main.go` section 4 checks the optional password (empty = none required;
+  the lengths, then every byte, the rule of the C++ edition's
+  `PasswordMatches`) and accepts enable and disable-initiation; the service is
+  enabled and the callback registered. `cgobridge/` gains the callback's
+  trampoline (`RegisterCallbackDeviceCommunicationControl`), standing in for
+  the one the stack's Go adapter does not have at 6.1.2. The README, PICS and
+  VeriBACnet project files mark it "not required by B-SS".
+- **`--dcc-password <string>`** sets that password at start-up (default empty:
+  no password required). `--help` lists it, and the start-up says when a
+  password is set.
+- **`tests/dcc_test.py`** (copied from the C++ edition): a wrong or missing
+  password is refused with `password-failure`, the deprecated `disable` with
+  `service-request-denied`; disable-initiation and enable with the right
+  password are accepted and the sensor keeps answering. Run by
+  `run_wire_tests.py`; `configuration_test.py` now expects `--dcc-password` in
+  `--help`.
+
 ### Changed
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
@@ -34,6 +54,8 @@ All notable changes to this example. The format is based on
   "lore-bearing", "Stack Pin") are gone, and the README defines the Wire Tests.
 - **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
   serve, and points to bacnetstack.com for object types this example lacks.
+- **`tests/discovery_test.py`** describes its three named Network Port reads
+  instead of citing issue numbers, in its comments and check messages.
 - **TODO.md** no longer has a section about an internal test tool, and the
   long note about the stack's Go adapter is one item, naming the stack issue
   without a link the reader cannot open.

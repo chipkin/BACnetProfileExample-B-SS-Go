@@ -43,6 +43,7 @@ extern void cgobridge_registerGetPropertyUnsignedInteger(void);
 extern void cgobridge_registerGetPropertyCharString(void);
 extern void cgobridge_registerGetPropertyBool(void);
 extern void cgobridge_registerGetPropertyOctetString(void);
+extern void cgobridge_registerDeviceCommunicationControl(void);
 
 */
 import "C"
@@ -388,4 +389,38 @@ func goCallbackGetPropertyOctetString(deviceInstance C.uint32_t, objectType C.ui
 	copy(unsafe.Slice((*byte)(unsafe.Pointer(value)), len(octets)), octets)
 	*valueElementCount = C.uint32_t(len(octets))
 	return true
+}
+
+// -----------------------------------------------------------------------------
+// DeviceCommunicationControl: a management station tells the device to stop or
+// resume initiating messages (DM-DCC-B - the example's one extra, main.go
+// section 4)
+// -----------------------------------------------------------------------------
+// The stack's Go adapter (adapters/golang) at 6.1.2 (83e04a2d) has no
+// DeviceCommunicationControl callback, so this one, like the others here,
+// stands in for it (see TODO.md).
+
+// DeviceCommunicationControlFunc decides a DeviceCommunicationControl request.
+// password holds the octets the request carried (empty if it had none). Return
+// true to accept; on false, set *errorCode to the error you mean.
+type DeviceCommunicationControlFunc func(deviceInstance uint32, enableDisable uint8, password []byte, useTimeDuration bool, timeDuration uint16, errorCode *uint32) bool
+
+var deviceCommunicationControl DeviceCommunicationControlFunc
+
+// RegisterCallbackDeviceCommunicationControl is BACnetStack_RegisterCallbackDeviceCommunicationControl.
+func RegisterCallbackDeviceCommunicationControl(callback DeviceCommunicationControlFunc) {
+	deviceCommunicationControl = callback
+	C.cgobridge_registerDeviceCommunicationControl()
+}
+
+//export goCallbackDeviceCommunicationControl
+func goCallbackDeviceCommunicationControl(deviceInstance C.uint32_t, enableDisable C.uint8_t, password *C.char, passwordLength C.uint8_t, useTimeDuration C.bool, timeDuration C.uint16_t, errorCode *C.uint32_t) C.bool {
+	if deviceCommunicationControl == nil {
+		return false
+	}
+	var received []byte
+	if password != nil && passwordLength > 0 {
+		received = C.GoBytes(unsafe.Pointer(password), C.int(passwordLength))
+	}
+	return C.bool(deviceCommunicationControl(uint32(deviceInstance), uint8(enableDisable), received, bool(useTimeDuration), uint16(timeDuration), (*uint32)(unsafe.Pointer(errorCode))))
 }

@@ -16,10 +16,11 @@ cleverness, and keep it a faithful translation of the C++ `main.cpp`.
 
 ## Layout
 
-- `main.go` - sections 1, 2 and 4 of the C++ `main.cpp`: configuration
+- `main.go` - sections 1, 2, 4 and 5 of the C++ `main.cpp`: configuration
   (including the "CHANGE ALL OF THIS BEFORE YOU SHIP" device identity), the
-  sensor **simulation** (`sensorSimulationTick()`), the interactive commands,
-  and `run()` (device and object set-up, the tick loop).
+  sensor **simulation** (`sensorSimulationTick()`), DeviceCommunicationControl
+  (the one extra, DM-DCC-B), the interactive commands, and `run()` (device and
+  object set-up, the tick loop).
 - `property_dispatch.go` - section 3: the `getProperty*` callbacks.
 - `cgobridge/` - the **only** package with `import "C"`. `stack.go` holds the
   cgo flags, the library search and load, and the `BACnetStack_*` wrappers;
@@ -79,7 +80,7 @@ DLL / `.so`** - it lives in the submodule's `dist/` (gitignored there), and
 ## Run
 
 ```bash
-./build/BACnetExampleBSS [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"]
+./build/BACnetExampleBSS [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"] [--dcc-password <string>]
 ```
 
 The stack library is loaded at run time (the stack's `adapters/cpp/` in DLL mode,
@@ -94,6 +95,13 @@ Enter.
   series' colour names. Protocol_Revision 30.
 - Implement **only** what the B-SS profile requires, but serve **every required
   property** of each object.
+  The one exception is DM-DCC-B (DeviceCommunicationControl, `main.go`
+  section 4), an extra every example in the series carries; README and PICS
+  mark it "not required by B-SS". `--dcc-password` is read in `main.go`
+  (the Go `common/` has no password helper), and so is its `--help` line,
+  printed after the shared help. Its callback is registered through
+  `cgobridge.RegisterCallbackDeviceCommunicationControl`, which stands in for
+  the callback the stack's `adapters/golang/` does not have at 6.1.2.
 - The sensor simulation is not BACnet code. Its broken-wire hook is
   test-only (`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE`, an environment variable) -
   never a command-line option or a menu key.

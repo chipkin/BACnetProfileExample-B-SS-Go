@@ -19,6 +19,11 @@
 // automatically by the stack) and announces itself with an unsolicited I-Am on
 // start-up.
 //
+// ONE EXTRA, NOT REQUIRED BY B-SS. The example also executes
+// DeviceCommunicationControl (DM-DCC-B, section 4): a management station can
+// tell it to stop and resume initiating messages. A B-SS does not have to; drop
+// section 4 and the lines in run() that name it if yours does not.
+//
 // THE SENSOR SIMULATION. This example has no real sensor, so section 2 below
 // simulates one: the temperature ramps up and down, the binary input toggles and
 // the multi-state input steps through its states, all on a timer. It is not
@@ -31,8 +36,8 @@
 //
 // A B-SS does NOT require WriteProperty, COV, alarms/events, scheduling, or
 // trending - so this example deliberately does NOT enable any of those. That is
-// the whole point of a profile example: implement exactly what the profile
-// asks for, nothing more.
+// the whole point of a profile example: implement what the profile asks for,
+// and mark the one extra (above) as an extra.
 //
 // This is the Go edition of BACnetProfileExample-B-SS-CPP: same objects, same
 // names, same section layout. It calls the CAS BACnet Stack through cgo;
@@ -60,7 +65,8 @@
 //
 // Interactive commands (stdin, one key then Enter): h = help, q = quit,
 // u / d = nudge the simulated Analog Input 1 reading by +/-1.1. Command line:
-// --port <n>, --deviceID <n>, --deviceName <text>, --help, --version.
+// --port <n>, --deviceID <n>, --deviceName <text>, --dcc-password <string>,
+// --help, --version.
 //
 // Where things live: every C.BACnetStack_* call and every cgo callback is in
 // cgobridge/ (the CAS BACnet Stack header is used in place from the
@@ -137,6 +143,17 @@ const vendorName = "Chipkin Automation Systems"
 const modelName = "CAS BACnet Stack Example - B-SS"
 
 var firmwareRevision string
+
+// DeviceCommunicationControl password (section 4). A management station may
+// include a password with a DeviceCommunicationControl request; the device
+// accepts the command only if it matches. Empty = accept any request (no
+// password required). The default is empty; `--dcc-password <string>` sets it
+// at start-up (run() below). It crosses the wire in PLAINTEXT - a guard
+// against accidents, not a security boundary. In your product, set it from
+// your own configuration.
+const defaultDccPassword = "" // "" = no password required
+
+var dccPassword = defaultDccPassword
 
 // The sensor objects (all instance 1) and their colour names.
 const (
@@ -249,7 +266,135 @@ func sensorSimulationTick() {
 // -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
-// 4. main(): load the stack, create the device and its objects, then run it
+// 4. DeviceCommunicationControl: a password-checked "stop talking"
+//    (DM-DCC-B, an extra - B-SS does not require it)
+//    https://bacnetstack.com/documentation/using-the-stack/device-communication-control/
+//
+// A management station sends DeviceCommunicationControl to tell a device to
+// stop or resume initiating messages - useful to quiet a noisy device during
+// commissioning. The CAS BACnet Stack runs the enable/disable state machine
+// (and the optional re-enable timer); this callback checks the optional
+// password and tells the application what was asked.
+//
+//   enableDisable: 0 = enable (resume), 1 = disable (stop initiating AND
+//                  responding), 2 = disable-initiation (keep responding).
+//   useTimeDuration/timeDuration: if set, the device auto-re-enables after
+//                  timeDuration minutes. The stack handles that timer.
+//
+// Return true to accept. On a false return, set *errorCode to the error you
+// mean, on every path. DeviceCommunicationControl sends
+// optional-functionality-not-supported and service-request-denied as SERVICES
+// errors, and any other code as SECURITY / password-failure.
+//
+// NOTE (Protocol_Revision >= 20): the plain "disable" value (1) is
+// DEPRECATED. Even if this callback accepts it, the stack rejects the request
+// with service-request-denied - the standard now expects "disable-initiation"
+// (2) (the device keeps answering reads but stops initiating). So at revision
+// 30 only enable (0) and disable-initiation (2) actually take effect.
+// -----------------------------------------------------------------------------
+
+const (
+	dccEnable            uint8 = 0
+	dccDisable           uint8 = 1
+	dccDisableInitiation uint8 = 2
+)
+
+// The BACnet values this section needs (common/ does not define them):
+// the Services_Supported bit of DeviceCommunicationControl, and two Error_Code
+// values (submodules/cas-bacnet-stack/source/BACnetErrorCode.h).
+const (
+	serviceDeviceCommunicationControl          uint32 = 17
+	errorCodePasswordFailure                   uint32 = 26
+	errorCodeOptionalFunctionalityNotSupported uint32 = 45
+)
+
+// passwordMatches is the password check, the same rule as the C++ edition's
+// CASExampleHelper::PasswordMatches(): an empty required password accepts any
+// request; otherwise the lengths must match, then every byte (the received
+// octets against the required password's UTF-8 bytes - never as decoded
+// strings). The loop does not stop at the first wrong byte, but do not read
+// that as a security measure: the password crosses the wire in plaintext.
+func passwordMatches(receivedPassword []byte, requiredPassword string) bool {
+	required := []byte(requiredPassword)
+	if len(required) == 0 {
+		return true // no password required
+	}
+	if len(receivedPassword) != len(required) {
+		return false
+	}
+	var difference byte
+	for index := range required {
+		difference |= receivedPassword[index] ^ required[index]
+	}
+	return difference == 0
+}
+
+func deviceCommunicationControl(deviceInstance uint32, enableDisable uint8, password []byte,
+	useTimeDuration bool, timeDuration uint16, errorCode *uint32) bool {
+	ourDevice := false
+	common.WithState(func(state *common.DeviceState) { ourDevice = deviceInstance == state.DeviceInstance })
+	if !ourDevice {
+		// Not our device. Set *errorCode on every false return (section 4 header).
+		*errorCode = errorCodeOptionalFunctionalityNotSupported
+		return false
+	}
+	// The password crosses the wire in plaintext: a guard against accidents, not security.
+	if !passwordMatches(password, dccPassword) {
+		// password-failure: the stack pairs it with Error Class SECURITY (cl. 16.1.1.3.1).
+		fmt.Println("DeviceCommunicationControl: REJECTED (password failure)")
+		*errorCode = errorCodePasswordFailure
+		return false
+	}
+
+	// NOTE: the stack applies the deprecation rule AFTER this callback. For the
+	// deprecated plain "disable" (1) it overrides our acceptance and answers
+	// service-request-denied - so the line we print for that case reflects the
+	// request received, not a state the device entered.
+	action := "unknown"
+	switch enableDisable {
+	case dccEnable:
+		action = "enable (resume communication)"
+	case dccDisable:
+		action = "disable (1) - DEPRECATED, the stack will reject this"
+	case dccDisableInitiation:
+		action = "disable-initiation (keep responding)"
+	}
+	if useTimeDuration {
+		fmt.Printf("DeviceCommunicationControl: %s for %d minute(s)\n", action, timeDuration)
+	} else {
+		fmt.Printf("DeviceCommunicationControl: %s (indefinitely)\n", action)
+	}
+	// Accept. Nothing to write to *errorCode on the success path.
+	return true
+}
+
+// printExampleOptions prints the --help text for the option this example reads
+// itself (the shared helper lists --help, --version, --deviceID, --deviceName
+// and --port).
+func printExampleOptions() {
+	fmt.Println("This example's own option:")
+	fmt.Println("  --dcc-password <string>")
+	fmt.Println("                    The password DeviceCommunicationControl requires.")
+	fmt.Println("                    Default \"\" (no password required). It crosses the")
+	fmt.Println("                    wire in plaintext: a guard against accidents, not security.")
+}
+
+// askedForHelp is true when the first --help / --version argument is a help
+// one: the shared helper printed its help, and printExampleOptions() follows.
+func askedForHelp(arguments []string) bool {
+	for _, argument := range arguments {
+		switch argument {
+		case "--help", "-h", "/?":
+			return true
+		case "--version":
+			return false
+		}
+	}
+	return false
+}
+
+// -----------------------------------------------------------------------------
+// 5. main(): load the stack, create the device and its objects, then run it
 // -----------------------------------------------------------------------------
 
 // --- Interactive commands ---
@@ -340,8 +485,13 @@ func run() int {
 
 	// --- Command line + version --------------------------------------------------
 	// --help / --version print and exit, so handle them before we bind a socket.
-	// The last argument lists --deviceName in --help: this example reads it.
+	// The help lists exactly the options this example reads: the shared ones
+	// (the last argument lists --deviceName), then --dcc-password (section 4).
 	if common.HandleHelpAndVersionArgsWithOptions(arguments, appName, appVersion, stackVersion, true) {
+		if askedForHelp(arguments) {
+			fmt.Println()
+			printExampleOptions()
+		}
 		return 0
 	}
 	if stackFolder == "" {
@@ -360,7 +510,16 @@ func run() int {
 	port := common.ParsePortArg(arguments, 47808)
 	deviceInstance := common.ParseDeviceIDArg(arguments, defaultDeviceInstance)
 	deviceName := common.ParseDeviceNameArg(arguments, defaultDeviceName)
+	for argumentIndex := 0; argumentIndex+1 < len(arguments); argumentIndex++ {
+		if arguments[argumentIndex] == "--dcc-password" {
+			dccPassword = arguments[argumentIndex+1]
+		}
+	}
 	common.PrintVersion(appName, appVersion, stackVersion)
+	if dccPassword != "" {
+		// Say THAT a password is set, never what it is.
+		fmt.Println("FYI: DeviceCommunicationControl requires a password (--dcc-password).")
+	}
 	common.WithState(func(state *common.DeviceState) {
 		state.DeviceInstance = deviceInstance
 		state.DeviceName = deviceName
@@ -397,6 +556,8 @@ func run() int {
 	cgobridge.RegisterCallbackGetPropertyCharacterString(getPropertyCharString)
 	cgobridge.RegisterCallbackGetPropertyBool(getPropertyBool)
 	cgobridge.RegisterCallbackGetPropertyOctetString(getPropertyOctetString)
+	// DeviceCommunicationControl (section 4) - the extra, DM-DCC-B.
+	cgobridge.RegisterCallbackDeviceCommunicationControl(deviceCommunicationControl)
 
 	// --- Create the device -------------------------------------------------------
 	if !cgobridge.AddDevice(deviceInstance) {
@@ -427,6 +588,13 @@ func run() int {
 		!cgobridge.SetServiceEnabled(deviceInstance, common.ServiceWhoHas, true) ||
 		!cgobridge.SetServiceEnabled(deviceInstance, common.ServiceIHave, true) {
 		return fail("Failed to enable the discovery services (Who-Is/I-Am, Who-Has/I-Have).")
+	}
+
+	// DeviceCommunicationControl (DM-DCC-B) - the one extra, not required by
+	// B-SS. Without this the request is rejected as unrecognized-service, even
+	// with the callback registered above.
+	if !cgobridge.SetServiceEnabled(deviceInstance, serviceDeviceCommunicationControl, true) {
+		return fail("Failed to enable the DeviceCommunicationControl service.")
 	}
 
 	// --- Add the read-only sensor objects ----------------------------------------

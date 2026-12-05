@@ -21,7 +21,7 @@ The example is intentionally small so it's easy to change. Where things are:
 
 | File | Holds |
 |---|---|
-| `main.go` | section 1 configuration (the device identity, the object instances), section 2 the sensor simulation, section 4 the interactive commands and `run()` (device and object set-up, the tick loop) |
+| `main.go` | section 1 configuration (the device identity, the object instances), section 2 the sensor simulation, section 4 DeviceCommunicationControl (DM-DCC-B, an extra B-SS does not require), section 5 the interactive commands and `run()` (device and object set-up, the tick loop) |
 | `property_dispatch.go` | section 3: the `getProperty*` callbacks - which object/property is served with what |
 | `common/constants.go` | BACnet enumeration values (object types, property identifiers, units, ...) |
 | `common/device_state.go` | the live values the callbacks hand back (`common.DeviceState`) |
