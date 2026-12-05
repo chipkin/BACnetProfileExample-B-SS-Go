@@ -34,7 +34,7 @@ sys.path.insert(0, str(REPOSITORY))
 import wiretest  # noqa: E402  (the vendored harness at the repository root)
 from wiretest import record, summary  # noqa: E402
 
-# Match main.go and common/constants.go.
+# Match main.go section 1.
 DEVICE_INSTANCE = 389001
 DEVICE = (wiretest.OBJECT_TYPE_DEVICE, DEVICE_INSTANCE)
 NETWORK_PORT = (wiretest.OBJECT_TYPE_NETWORK_PORT, 1)            # Network Port 1 "Vermilion"

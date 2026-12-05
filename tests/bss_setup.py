@@ -26,7 +26,7 @@ sys.path.insert(0, str(REPOSITORY))
 
 import wiretest  # noqa: E402  (the vendored harness at the repository root)
 
-# Match main.go and common/constants.go (the Go port of BACnetProfileExample-B-SS-CPP's main.cpp).
+# Match main.go section 1 (the Go port of BACnetProfileExample-B-SS-CPP's main.cpp).
 DEVICE_INSTANCE = 389001
 ANALOG_INPUT = (wiretest.OBJECT_TYPE_ANALOG_INPUT, 1)             # "Bronze"
 BINARY_INPUT = (wiretest.OBJECT_TYPE_BINARY_INPUT, 1)             # "Emerald"

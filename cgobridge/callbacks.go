@@ -349,9 +349,11 @@ func goCallbackGetPropertyBool(deviceInstance C.uint32_t, objectType C.uint16_t,
 }
 
 // goCallbackGetPropertyCharString copies the string into the stack's buffer.
-// A string longer than maxElementCount is truncated SILENTLY to fit (main.go
-// section 3, ReturnCharacterString in the C++ reference, says why that never
-// trips here).
+// A string too long for the stack's buffer is truncated SILENTLY to fit. The
+// longest string served here (deviceDescription in main.go) fits with room to
+// spare, so this never trips for this example; on a build with a smaller buffer
+// a long name would lose its tail with nothing to tell you. If you lengthen a
+// served string, check it against the buffer size, or make this truncation loud.
 //
 //export goCallbackGetPropertyCharString
 func goCallbackGetPropertyCharString(deviceInstance C.uint32_t, objectType C.uint16_t, objectInstance C.uint32_t, propertyIdentifier C.uint32_t, value *C.char, valueElementCount *C.uint32_t, maxElementCount C.uint32_t, encodingType *C.uint8_t, useArrayIndex C.bool, propertyArrayIndex C.uint32_t, errorCode *C.uint32_t) C.bool {
@@ -363,8 +365,10 @@ func goCallbackGetPropertyCharString(deviceInstance C.uint32_t, objectType C.uin
 		return false
 	}
 	length := len(text)
-	if length > int(maxElementCount) {
-		length = int(maxElementCount)
+	// The stack holds at most maxElementCount - 1 octets: a string that fills
+	// the whole buffer is refused, so cut it one octet shorter.
+	if maxElementCount > 0 && length >= int(maxElementCount) {
+		length = int(maxElementCount) - 1
 	}
 	copy(unsafe.Slice((*byte)(unsafe.Pointer(value)), length), text[:length])
 	*valueElementCount = C.uint32_t(length)

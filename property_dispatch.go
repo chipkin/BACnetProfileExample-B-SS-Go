@@ -1,63 +1,32 @@
 // SPDX-License-Identifier: CC0-1.0
 // Public-domain example code (CC0) - see LICENSE.
 
-// property_dispatch.go - section 3 of main.go: the Get*Property callbacks
-// =============================================================================
-// The stack calls these when a client reads a property (main.go registers
-// them). For each data type the stack uses a separate callback. Each returns
-// (value, true) when it recognises the (object, property) pair, and
-// (zero, false) otherwise - the Go form of the C++ reference's "fill *value
-// and return true". cgobridge/callbacks.go writes the value into the stack's
-// buffer.
+// -----------------------------------------------------------------------------
+// 3. Property Get callbacks: answer a client's ReadProperty
+//    https://bacnetstack.com/documentation/using-the-stack/serving-property-values/
 //
-// THE errorCode OUT-PARAMETER. Every callback ends with errorCode *uint32.
-// The stack PRESETS it to success (84) before the call, and reads it only if
-// you return false. That gives a declining callback two distinct meanings:
+// The stack calls these when a client reads a property, one callback per data
+// type (main.go registers them). Each returns (value, true) for an (object,
+// property) pair it serves, and (zero, false) for anything else;
+// cgobridge/callbacks.go writes the value into the stack's buffer.
 //
-//   1. return false and LEAVE errorCode ALONE  -> "I have no opinion on this
-//      property." The stack falls back to its own handling (see below).
-//   2. return false and SET *errorCode         -> "This read fails, with THIS
-//      BACnet error." The client gets exactly that Error-PDU.
+// A false return is not always an error on the wire. The stack answers an error
+// only for the few properties it will not invent (Present_Value,
+// Number_Of_States, Relinquish_Default, Local_Date, Local_Time). For any other
+// property it substitutes a default: Object_Name "Object <type>,<instance>",
+// Units no-units, otherwise a zero value. Required Device properties such as
+// Max_APDU_Length_Accepted are answered that way, so do not end a callback with
+// an error. The last argument, errorCode, is read only when you return false:
+// set it only where this device knows the read is wrong (here, only State_Text
+// with an index past the end).
 //
-// Option 2 is new (CAS BACnet Stack issue #974). Do not reach for it
-// reflexively - option 1 is still the right answer most of the time.
+// Adding an object? Most callbacks match on type AND instance, so a new instance
+// falls through them silently. TUTORIAL.md "Add a second analog input" lists
+// every edit, and why the result must be read back and compared.
 //
-// WHAT false-WITHOUT-AN-ERROR-CODE ACTUALLY DOES - the opposite of what most
-// people assume. It does NOT reliably produce a BACnet error. The stack
-// errors only for the handful of properties it refuses to invent:
-// Present_Value, Number_Of_States, Relinquish_Default, Local_Date,
-// Local_Time, and a Network Port's APDU_Length (declining one of those reads
-// back as Error: read-access-denied). For EVERYTHING ELSE, a false return
-// means the stack SILENTLY SUBSTITUTES a default:
-//     Object_Name -> the literal string "undefined"
-//     Units       -> no-units (95)
-//     otherwise   -> a datatype zero-value
-//
-// AND THAT FALLBACK IS LORE-BEARING, WHICH IS WHY WE DO NOT "FIX" IT HERE.
-// The stack relies on the decline-and-fabricate path to answer required
-// properties the application is not expected to serve - the Device's
-// Max_APDU_Length_Accepted, APDU_Timeout and Number_Of_APDU_Retries among
-// them. Name an error on the catch-all return and those required properties
-// start failing instead of answering. So: set *errorCode ONLY where THIS
-// device knows the read is wrong. There is exactly one such case below
-// (State_Text with an out-of-range array index).
-//
-// ADDING AN OBJECT? READ THIS FIRST. These callbacks are not uniformly strict:
-//   - getPropertyReal / getPropertyEnumerated / getPropertyUnsignedInteger
-//     match on object type AND INSTANCE. A new instance falls through them.
-//   - getPropertyBool matches on TYPE ONLY, so a new instance gets
-//     Out_Of_Service for free.
-// So a half-added object does NOT fail loudly: its Present_Value errors, but
-// its Object_Name reads back as "undefined" and its Units as no-units, with no
-// error at all. Add two objects that way and BOTH report Object_Name
-// "undefined" - a spec violation that every scan tool shows as healthy. When
-// you add an instance, walk EVERY callback below, then read back every
-// required property of the new object and DIFF IT against the existing one.
-// TUTORIAL.md "Add a second analog input" lists the edits.
-//
-// Device state lives in common.DeviceState, reached through
-// common.WithState() (see common/device_state.go).
-// =============================================================================
+// Device state lives in common.DeviceState, reached through common.WithState()
+// (see common/device_state.go).
+// -----------------------------------------------------------------------------
 
 package main
 
@@ -71,7 +40,7 @@ func getPropertyReal(deviceInstance uint32, objectType uint16, objectInstance ui
 	common.WithState(func(s *common.DeviceState) {
 		if deviceInstance == s.DeviceInstance &&
 			objectType == common.ObjectTypeAnalogInput &&
-			objectInstance == common.AnalogInputInstance &&
+			objectInstance == analogInputInstance &&
 			propertyIdentifier == common.PropertyIdentifierPresentValue {
 			// ON REAL HARDWARE: return the live sensor reading here, read
 			// from a cached variable your hardware updates (as
@@ -97,7 +66,7 @@ func getPropertyEnumerated(deviceInstance uint32, objectType uint16, objectInsta
 		if deviceInstance != s.DeviceInstance {
 			return
 		}
-		if objectType == common.ObjectTypeBinaryInput && objectInstance == common.BinaryInputInstance {
+		if objectType == common.ObjectTypeBinaryInput && objectInstance == binaryInputInstance {
 			if propertyIdentifier == common.PropertyIdentifierPresentValue {
 				// ON REAL HARDWARE: return your cached input state here -
 				// the same rule as getPropertyReal above applies.
@@ -109,7 +78,7 @@ func getPropertyEnumerated(deviceInstance uint32, objectType uint16, objectInsta
 				return
 			}
 		}
-		if objectType == common.ObjectTypeAnalogInput && objectInstance == common.AnalogInputInstance {
+		if objectType == common.ObjectTypeAnalogInput && objectInstance == analogInputInstance {
 			if propertyIdentifier == common.PropertyIdentifierUnits {
 				result, ok = common.EngineeringUnitsDegreesCelsius, true
 				return
@@ -125,7 +94,7 @@ func getPropertyEnumerated(deviceInstance uint32, objectType uint16, objectInsta
 			}
 		}
 		if objectType == common.ObjectTypeNetworkPort &&
-			objectInstance == common.NetworkPortInstance &&
+			objectInstance == networkPortInstance &&
 			propertyIdentifier == common.PropertyIdentifierBacnetIPMode {
 			result, ok = common.BacnetIPModeNormal, true // not foreign-device, not BBMD
 			return
@@ -137,8 +106,9 @@ func getPropertyEnumerated(deviceInstance uint32, objectType uint16, objectInsta
 // getPropertyUnsignedInteger answers UNSIGNED INTEGER - the Multi-State
 // Input's Present_Value and Number_Of_States (and its State_Text array
 // length), the Device's Vendor_Identifier (the stack also uses
-// Vendor_Identifier to build I-Am), and the Network Port's
-// Max_APDU_Length_Accepted / Reference_Port / BACnet_IP_UDP_Port.
+// Vendor_Identifier to build I-Am), and the Network Port's Reference_Port and
+// BACnet_IP_UDP_Port. (The stack answers a BACnet/IP port's APDU_Length
+// itself, so it is not served here.)
 func getPropertyUnsignedInteger(deviceInstance uint32, objectType uint16, objectInstance uint32, propertyIdentifier uint32, useArrayIndex bool, propertyArrayIndex uint32, errorCode *uint32) (uint32, bool) {
 	var result uint32
 	var ok bool
@@ -146,34 +116,30 @@ func getPropertyUnsignedInteger(deviceInstance uint32, objectType uint16, object
 		if deviceInstance != s.DeviceInstance {
 			return
 		}
-		if objectType == common.ObjectTypeMultiStateInput && objectInstance == common.MultiStateInputInstance {
+		if objectType == common.ObjectTypeMultiStateInput && objectInstance == multiStateInputInstance {
 			if propertyIdentifier == common.PropertyIdentifierPresentValue {
 				result, ok = s.MultiStateInput1Value, true // valid range is 1..Number_Of_States
 				return
 			}
 			if propertyIdentifier == common.PropertyIdentifierNumberOfStates {
-				result, ok = common.MultiStateInputNumberOfStates, true // required property
+				result, ok = multiStateInputNumberOfStates, true // required property
 				return
 			}
 			// State_Text is an array. The stack asks for its LENGTH here
 			// (array index 0) before reading each element via
 			// getPropertyCharString.
 			if propertyIdentifier == common.PropertyIdentifierStateText && useArrayIndex && propertyArrayIndex == 0 {
-				result, ok = common.MultiStateInputNumberOfStates, true
+				result, ok = multiStateInputNumberOfStates, true
 				return
 			}
 		}
 		if objectType == common.ObjectTypeDevice &&
 			objectInstance == s.DeviceInstance &&
 			propertyIdentifier == common.PropertyIdentifierVendorIdentifier {
-			result, ok = common.VendorIdentifier, true
+			result, ok = vendorIdentifier, true
 			return
 		}
-		if objectType == common.ObjectTypeNetworkPort && objectInstance == common.NetworkPortInstance {
-			if propertyIdentifier == common.PropertyIdentifierApduLength {
-				result, ok = common.MaxApduLength, true
-				return
-			}
+		if objectType == common.ObjectTypeNetworkPort && objectInstance == networkPortInstance {
 			if propertyIdentifier == common.PropertyIdentifierReferencePort {
 				result, ok = common.NetworkPortReferencePortNone, true
 				return
@@ -221,7 +187,7 @@ func getPropertyOctetString(deviceInstance uint32, objectType uint16, objectInst
 	common.WithState(func(s *common.DeviceState) {
 		if deviceInstance != s.DeviceInstance ||
 			objectType != common.ObjectTypeNetworkPort ||
-			objectInstance != common.NetworkPortInstance {
+			objectInstance != networkPortInstance {
 			return
 		}
 		switch propertyIdentifier {
@@ -253,22 +219,18 @@ func getPropertyCharString(deviceInstance uint32, objectType uint16, objectInsta
 		// a time by index (1..Number_Of_States). Present_Value 1 -> "On",
 		// 2 -> "Off", 3 -> "Auto".
 		if objectType == common.ObjectTypeMultiStateInput &&
-			objectInstance == common.MultiStateInputInstance &&
+			objectInstance == multiStateInputInstance &&
 			propertyIdentifier == common.PropertyIdentifierStateText &&
 			useArrayIndex {
-			if propertyArrayIndex >= 1 && propertyArrayIndex <= common.MultiStateInputNumberOfStates {
-				result, ok = common.MultiStateInputStateText[propertyArrayIndex-1], true
+			if propertyArrayIndex >= 1 && propertyArrayIndex <= multiStateInputNumberOfStates {
+				result, ok = multiStateInputStateText[propertyArrayIndex-1], true
 				return
 			}
-			// The one place in this file where naming an error is clearly
-			// right: the client asked for State_Text[n] and this object has
-			// no element n. That is not "no opinion" - it is a wrong read,
-			// and the spec has a code for it. (At this Stack Pin the stack
-			// also checks n against the length getPropertyUnsignedInteger
-			// serves for index 0 and answers invalid-array-index before it
-			// gets here; this line is what still answers correctly if that
-			// length and this table ever disagree - without it the client
-			// would silently receive an empty string.)
+			// The one place in this file where naming an error is right: the
+			// client asked for State_Text[n] and this object has no element n.
+			// (The stack checks n against the length served for index 0 first;
+			// this line still answers correctly if that length and this table
+			// ever disagree.)
 			if errorCode != nil {
 				*errorCode = common.ErrorCodeInvalidArrayIndex
 			}
@@ -283,13 +245,13 @@ func getPropertyCharString(deviceInstance uint32, objectType uint16, objectInsta
 				// must be unique per unit. Who-Has by name resolves through
 				// this callback too.
 				result, ok = s.DeviceName, true
-			case objectType == common.ObjectTypeAnalogInput && objectInstance == common.AnalogInputInstance:
+			case objectType == common.ObjectTypeAnalogInput && objectInstance == analogInputInstance:
 				result, ok = "Bronze", true
-			case objectType == common.ObjectTypeBinaryInput && objectInstance == common.BinaryInputInstance:
+			case objectType == common.ObjectTypeBinaryInput && objectInstance == binaryInputInstance:
 				result, ok = "Emerald", true
-			case objectType == common.ObjectTypeMultiStateInput && objectInstance == common.MultiStateInputInstance:
+			case objectType == common.ObjectTypeMultiStateInput && objectInstance == multiStateInputInstance:
 				result, ok = "Hot Pink", true
-			case objectType == common.ObjectTypeNetworkPort && objectInstance == common.NetworkPortInstance:
+			case objectType == common.ObjectTypeNetworkPort && objectInstance == networkPortInstance:
 				result, ok = "Vermilion", true
 			}
 			if ok {
@@ -303,15 +265,15 @@ func getPropertyCharString(deviceInstance uint32, objectType uint16, objectInsta
 		if objectType == common.ObjectTypeDevice && objectInstance == s.DeviceInstance {
 			switch propertyIdentifier {
 			case common.PropertyIdentifierDescription:
-				result, ok = common.DeviceDescription, true
+				result, ok = deviceDescription, true
 			case common.PropertyIdentifierVendorName:
-				result, ok = common.VendorName, true
+				result, ok = vendorName, true
 			case common.PropertyIdentifierModelName:
-				result, ok = common.ModelName, true
+				result, ok = modelName, true
 			case common.PropertyIdentifierFirmwareRevision:
-				result, ok = common.FirmwareRevision, true
+				result, ok = firmwareRevision, true
 			case common.PropertyIdentifierApplicationSoftwareVersion:
-				result, ok = common.ApplicationSoftwareVersion, true
+				result, ok = appVersion, true
 			}
 		}
 	})

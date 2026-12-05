@@ -9,6 +9,45 @@ All notable changes to this example. The format is based on
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
 - The stack library is now found in the submodule's `dist/` folder, where 6.1.2's `cmake --install` puts it (it was `bin/`). The CI workflow, the run-time search and the build instructions all use `dist/`.
+- **The device identity is in `main.go` section 1.** The "CHANGE ALL OF THIS
+  BEFORE YOU SHIP" block (device name, description, vendor, model) and the
+  object instances moved there from `common/constants.go`, where every other
+  edition keeps them; `common/` now holds only BACnet enumeration values,
+  plumbing and the device's live state.
+- **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
+  pages, building the examples and presets, the new-device checklist, serving
+  property values, the property callbacks, the Network Port, the object types
+  and the `BACnetStack_Tick()` lifecycle. The README's "What is BACnet?" now
+  points to the BACnet primer.
+- **The profile example table** links each profile to its bacnetstack.com page,
+  and names the stack issues blocked examples wait on without linking them.
+- **README sections in the series order.** The intro no longer tells the port's
+  history; "How the Go binding works" is now part of Build; Prerequisites has
+  Windows and Linux parts; "What's in this repository" says that section 3 is
+  in `property_dispatch.go`; the note about the old MSBuild build is gone; the
+  options table says this port has no `--xml`. The README and code describe
+  this program instead of what the C++ edition does.
+- **Shorter comments:** the property callback section explains the `errorCode`
+  argument and the stack's fallback in a few lines and links the tutorial; the
+  section headers say what each section does; history notes and undefined terms
+  ("Simulation", "BACnet Surface", "Failure Mode", "Peer", "Profile Function",
+  "lore-bearing", "Stack Pin") are gone, and the README defines the Wire Tests.
+- **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
+  serve, and points to bacnetstack.com for object types this example lacks.
+- **TODO.md** no longer has a section about an internal test tool, and the
+  long note about the stack's Go adapter is one item, naming the stack issue
+  without a link the reader cannot open.
+
+### Fixed
+
+- `getPropertyUnsignedInteger` no longer has a branch for the Network Port's
+  `APDU_Length` (its comment called it `Max_APDU_Length_Accepted`, a Device
+  property): the stack answers it for a BACnet/IP port and never asks.
+- A too-long character string is cut to `maxElementCount - 1` bytes: the stack
+  refuses a string that fills its whole buffer.
+- `property_dispatch.go` and TUTORIAL.md said a missed `Object_Name` reads back
+  as `"undefined"` and that a Network Port's `APDU_Length` errors; with this
+  stack a missed `Object_Name` reads back as `"Object <type>,<instance>"`.
 
 ## [1.2.1] - 2026-11-02
 

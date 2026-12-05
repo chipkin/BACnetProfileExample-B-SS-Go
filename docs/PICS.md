@@ -7,8 +7,8 @@ see [README.md](../README.md).
 > device announcing itself as a Chipkin demo, not a product. When you turn this
 > example into your own device, this document is one of the things you rewrite:
 > the vendor, model and version rows all come from the
-> `CHANGE ALL OF THIS BEFORE YOU SHIP` block in `common/constants.go` (and
-> `appVersion` in `main.go`). The
+> `CHANGE ALL OF THIS BEFORE YOU SHIP` block in `main.go` section 1 (and
+> `appVersion`). The
 > example has **not** been submitted for BTL certification.
 
 ## 1. Product description
