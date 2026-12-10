@@ -7,11 +7,13 @@ a line has a `ref:` tag, quote it when you contact Chipkin support.
 ## Known gaps
 
 - **This port still carries its own cgo callback trampolines** instead of using the
-  stack's importable Go adapter (`adapters/golang/`); switching to it means
-  deleting `cgobridge/trampolines.c` and the trampolines in
-  `cgobridge/callbacks.go`. (ref: stack #3968) The switch had to wait for the Go
-  adapter to carry the DeviceCommunicationControl callback this example needs
-  (DM-DCC-B); it has since stack 6.3.0 (stack #5260).
+  stack's importable Go adapter (`adapters/golang/`). The adapter links the stack
+  library when the program loads; this example loads it at run time, so it can
+  report a missing library, answer `--help` and `--version` without it, and find
+  it in the submodule's `dist/`. Switching waits for a run-time loading mode in
+  the adapter; then delete `cgobridge/trampolines.c` and the trampolines in
+  `cgobridge/callbacks.go`. (ref: stack #5303) The adapter already carries the
+  DeviceCommunicationControl callback this example needs (stack #5260, 6.3.0).
 - **The Linux build and the release workflow are not verified.** The stack library is
   built with the stack's CMake presets (see the README) and the Windows job combines
   the Visual Studio image with a MinGW-w64 gcc for cgo. This was checked on Windows

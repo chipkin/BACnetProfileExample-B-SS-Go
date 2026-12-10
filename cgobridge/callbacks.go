@@ -3,9 +3,10 @@
 //
 // callbacks.go - the stack's callbacks, and the BACnet/IP transport behind them
 // =============================================================================
-// WORKAROUND - ADAPTER DEFECT, cas-bacnet-stack#3968 (see TODO.md). The
+// WORKAROUND - ADAPTER DEFECT, cas-bacnet-stack#5303 (see TODO.md). The
 // callback trampolines below and in trampolines.c are what the stack's Go
-// adapter would supply if it compiled at the pin. Each callback has three
+// adapter supplies; it links the stack at load time and this example loads it
+// at run time, so it cannot use the adapter yet. Each callback has three
 // layers, because cgo cannot hand a Go function to C directly:
 //
 //   the stack -> fpCallbackXxx (C, trampolines.c, the header's exact
