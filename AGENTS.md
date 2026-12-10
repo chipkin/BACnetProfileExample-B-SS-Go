@@ -100,8 +100,9 @@ Enter.
   mark it "not required by B-SS". `--dcc-password` is read in `main.go`
   (the Go `common/` has no password helper), and so is its `--help` line,
   printed after the shared help. Its callback is registered through
-  `cgobridge.RegisterCallbackDeviceCommunicationControl`, which stands in for
-  the callback the stack's `adapters/golang/` does not have at 6.1.2.
+  `cgobridge.RegisterCallbackDeviceCommunicationControl`, like every other
+  callback here (the port does not use the stack's `adapters/golang/` yet; that
+  adapter has carried this callback since 6.3.0 - see TODO.md).
 - The sensor simulation is not BACnet code. Its broken-wire hook is
   test-only (`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE`, an environment variable) -
   never a command-line option or a menu key.

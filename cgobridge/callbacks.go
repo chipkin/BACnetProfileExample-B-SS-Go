@@ -396,9 +396,9 @@ func goCallbackGetPropertyOctetString(deviceInstance C.uint32_t, objectType C.ui
 // resume initiating messages (DM-DCC-B - the example's one extra, main.go
 // section 4)
 // -----------------------------------------------------------------------------
-// The stack's Go adapter (adapters/golang) at 6.1.2 (83e04a2d) has no
-// DeviceCommunicationControl callback, so this one, like the others here,
-// stands in for it (see TODO.md).
+// Like the other callbacks here, this one has its own trampoline: the port does
+// not use the stack's Go adapter (adapters/golang) yet, which has carried a
+// DeviceCommunicationControl callback since 6.3.0 (see TODO.md).
 
 // DeviceCommunicationControlFunc decides a DeviceCommunicationControl request.
 // password holds the octets the request carried (empty if it had none). Return
