@@ -3,6 +3,19 @@
 All notable changes to the vendored Go `common/` helpers. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Removed
+
+- The example's device identity and object model (`DeviceName`,
+  `DeviceDescription`, `VendorName`, `VendorIdentifier`, `ModelName`, the
+  object instances, `MultiStateInputNumberOfStates`, `MultiStateInputStateText`,
+  `NetworkPortInstance`, `MaxApduLength`, `ApplicationSoftwareVersion`,
+  `FirmwareRevision`) moved out of `constants.go` into section 1 of the
+  example's `main.go`, beside the other configuration, where every other
+  edition keeps its "CHANGE ALL OF THIS BEFORE YOU SHIP" block.
+  `DeviceState.DeviceName` now starts empty; `main.go` sets it at start-up.
+
 ## [1.2.0] - unreleased
 
 The C++ `common/` 3.5.0 `--deviceName` option, for the Go edition.

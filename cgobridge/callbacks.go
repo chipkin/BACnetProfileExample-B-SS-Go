@@ -43,6 +43,7 @@ extern void cgobridge_registerGetPropertyUnsignedInteger(void);
 extern void cgobridge_registerGetPropertyCharString(void);
 extern void cgobridge_registerGetPropertyBool(void);
 extern void cgobridge_registerGetPropertyOctetString(void);
+extern void cgobridge_registerDeviceCommunicationControl(void);
 
 */
 import "C"
@@ -349,9 +350,11 @@ func goCallbackGetPropertyBool(deviceInstance C.uint32_t, objectType C.uint16_t,
 }
 
 // goCallbackGetPropertyCharString copies the string into the stack's buffer.
-// A string longer than maxElementCount is truncated SILENTLY to fit (main.go
-// section 3, ReturnCharacterString in the C++ reference, says why that never
-// trips here).
+// A string too long for the stack's buffer is truncated SILENTLY to fit. The
+// longest string served here (deviceDescription in main.go) fits with room to
+// spare, so this never trips for this example; on a build with a smaller buffer
+// a long name would lose its tail with nothing to tell you. If you lengthen a
+// served string, check it against the buffer size, or make this truncation loud.
 //
 //export goCallbackGetPropertyCharString
 func goCallbackGetPropertyCharString(deviceInstance C.uint32_t, objectType C.uint16_t, objectInstance C.uint32_t, propertyIdentifier C.uint32_t, value *C.char, valueElementCount *C.uint32_t, maxElementCount C.uint32_t, encodingType *C.uint8_t, useArrayIndex C.bool, propertyArrayIndex C.uint32_t, errorCode *C.uint32_t) C.bool {
@@ -363,8 +366,10 @@ func goCallbackGetPropertyCharString(deviceInstance C.uint32_t, objectType C.uin
 		return false
 	}
 	length := len(text)
-	if length > int(maxElementCount) {
-		length = int(maxElementCount)
+	// The stack holds at most maxElementCount - 1 octets: a string that fills
+	// the whole buffer is refused, so cut it one octet shorter.
+	if maxElementCount > 0 && length >= int(maxElementCount) {
+		length = int(maxElementCount) - 1
 	}
 	copy(unsafe.Slice((*byte)(unsafe.Pointer(value)), length), text[:length])
 	*valueElementCount = C.uint32_t(length)
@@ -384,4 +389,38 @@ func goCallbackGetPropertyOctetString(deviceInstance C.uint32_t, objectType C.ui
 	copy(unsafe.Slice((*byte)(unsafe.Pointer(value)), len(octets)), octets)
 	*valueElementCount = C.uint32_t(len(octets))
 	return true
+}
+
+// -----------------------------------------------------------------------------
+// DeviceCommunicationControl: a management station tells the device to stop or
+// resume initiating messages (DM-DCC-B - the example's one extra, main.go
+// section 4)
+// -----------------------------------------------------------------------------
+// Like the other callbacks here, this one has its own trampoline: the port does
+// not use the stack's Go adapter (adapters/golang) yet, which has carried a
+// DeviceCommunicationControl callback since 6.3.0 (see TODO.md).
+
+// DeviceCommunicationControlFunc decides a DeviceCommunicationControl request.
+// password holds the octets the request carried (empty if it had none). Return
+// true to accept; on false, set *errorCode to the error you mean.
+type DeviceCommunicationControlFunc func(deviceInstance uint32, enableDisable uint8, password []byte, useTimeDuration bool, timeDuration uint16, errorCode *uint32) bool
+
+var deviceCommunicationControl DeviceCommunicationControlFunc
+
+// RegisterCallbackDeviceCommunicationControl is BACnetStack_RegisterCallbackDeviceCommunicationControl.
+func RegisterCallbackDeviceCommunicationControl(callback DeviceCommunicationControlFunc) {
+	deviceCommunicationControl = callback
+	C.cgobridge_registerDeviceCommunicationControl()
+}
+
+//export goCallbackDeviceCommunicationControl
+func goCallbackDeviceCommunicationControl(deviceInstance C.uint32_t, enableDisable C.uint8_t, password *C.char, passwordLength C.uint8_t, useTimeDuration C.bool, timeDuration C.uint16_t, errorCode *C.uint32_t) C.bool {
+	if deviceCommunicationControl == nil {
+		return false
+	}
+	var received []byte
+	if password != nil && passwordLength > 0 {
+		received = C.GoBytes(unsafe.Pointer(password), C.int(passwordLength))
+	}
+	return C.bool(deviceCommunicationControl(uint32(deviceInstance), uint8(enableDisable), received, bool(useTimeDuration), uint16(timeDuration), (*uint32)(unsafe.Pointer(errorCode))))
 }

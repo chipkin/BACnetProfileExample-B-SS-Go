@@ -5,6 +5,88 @@ All notable changes to this example. The format is based on
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+### Added
+
+- **DeviceCommunicationControl (DM-DCC-B), an extra B-SS does not require.**
+  `main.go` section 4 checks the optional password (empty = none required;
+  the lengths, then every byte, the rule of the C++ edition's
+  `PasswordMatches`) and accepts enable and disable-initiation; the service is
+  enabled and the callback registered. `cgobridge/` gains the callback's
+  trampoline (`RegisterCallbackDeviceCommunicationControl`), standing in for
+  the one the stack's Go adapter does not have at 6.1.2. The README, PICS and
+  VeriBACnet project files mark it "not required by B-SS".
+- **`--dcc-password <string>`** sets that password at start-up (default empty:
+  no password required). `--help` lists it, and the start-up says when a
+  password is set.
+- **`tests/dcc_test.py`** (copied from the C++ edition): a wrong or missing
+  password is refused with `password-failure`, the deprecated `disable` with
+  `service-request-denied`; disable-initiation and enable with the right
+  password are accepted and the sensor keeps answering. Run by
+  `run_wire_tests.py`; `configuration_test.py` now expects `--dcc-password` in
+  `--help`.
+
+### Changed
+
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build.
+- The stack library is now found in the submodule's `dist/` folder, where 6.1.2's `cmake --install` puts it (it was `bin/`). The CI workflow, the run-time search and the build instructions all use `dist/`.
+- **The device identity is in `main.go` section 1.** The "CHANGE ALL OF THIS
+  BEFORE YOU SHIP" block (device name, description, vendor, model) and the
+  object instances moved there from `common/constants.go`, where every other
+  edition keeps them; `common/` now holds only BACnet enumeration values,
+  plumbing and the device's live state.
+- **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
+  pages, building the examples and presets, the new-device checklist, serving
+  property values, the property callbacks, the Network Port, the object types
+  and the `BACnetStack_Tick()` lifecycle. The README's "What is BACnet?" now
+  points to the BACnet primer.
+- **The profile example table** links each profile to its bacnetstack.com page,
+  and names the stack issues blocked examples wait on without linking them.
+- **README sections in the series order.** The intro no longer tells the port's
+  history; "How the Go binding works" is now part of Build; Prerequisites has
+  Windows and Linux parts; "What's in this repository" says that section 3 is
+  in `property_dispatch.go`; the note about the old MSBuild build is gone; the
+  options table says this port has no `--xml`. The README and code describe
+  this program instead of what the C++ edition does.
+- **Shorter comments:** the property callback section explains the `errorCode`
+  argument and the stack's fallback in a few lines and links the tutorial; the
+  section headers say what each section does; history notes and undefined terms
+  ("Simulation", "BACnet Surface", "Failure Mode", "Peer", "Profile Function",
+  "lore-bearing", "Stack Pin") are gone, and the README defines the Wire Tests.
+- **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
+  serve, and points to bacnetstack.com for object types this example lacks.
+- **`tests/discovery_test.py`** describes its three named Network Port reads
+  instead of citing issue numbers, in its comments and check messages.
+- **TODO.md** no longer has a section about an internal test tool, and the
+  long note about the stack's Go adapter is one item, naming the stack issue
+  without a link the reader cannot open.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step's comment no longer uses
+  internal terms.
+- docs/PICS.md gives Firmware Revision 6.1.2.0, the stack this example is built
+  on.
+
+### Fixed
+
+- `getPropertyUnsignedInteger` no longer has a branch for the Network Port's
+  `APDU_Length` (its comment called it `Max_APDU_Length_Accepted`, a Device
+  property): the stack answers it for a BACnet/IP port and never asks.
+- A too-long character string is cut to `maxElementCount - 1` bytes: the stack
+  refuses a string that fills its whole buffer.
+- `property_dispatch.go` and TUTORIAL.md said a missed `Object_Name` reads back
+  as `"undefined"` and that a Network Port's `APDU_Length` errors; with this
+  stack a missed `Object_Name` reads back as `"Object <type>,<instance>"`.
+- **The VeriBACnet project matches this build again**, so its 7.1.1 and 7.1.3
+  pass (they failed). The device snapshot is re-captured; the EPICS and IUT
+  description give Firmware_Revision 6.1.2.0 (they had 6.0.23.0), and the EPICS
+  lists the Network Port's BBMD_Accept_FD_Registrations,
+  BBMD_Broadcast_Distribution_Table and BBMD_Foreign_Device_Table, which stack
+  6.1.2 lists on every BACnet/IP port it can make a BBMD (Table 12-71.3,
+  footnote 4).
+
 ## [1.2.1] - 2026-11-02
 
 Built on CAS BACnet Stack 6.x (`1e7dffe2b`).

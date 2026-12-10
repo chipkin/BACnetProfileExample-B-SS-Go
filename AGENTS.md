@@ -8,17 +8,19 @@ Guidance for AI coding agents working in this repository. See
 
 A **tutorial** Go example that implements the BACnet **B-SS (Smart Sensor)**
 device profile using the CAS BACnet Stack through cgo. It is the Go port of
-`BACnetProfileExample-B-SS-CPP` (v1.3.0) - same Device, objects, properties,
-Simulation, Failure Modes, test-only hook and command line - and the C++
+`BACnetProfileExample-B-SS-CPP` - same Device, objects, properties, sensor
+simulation (and its broken wire), test-only hook and command line - and the C++
 edition's Wire Tests run against it unchanged. The code must read like a
 tutorial a customer can learn from and copy-paste. Favour clarity over
 cleverness, and keep it a faithful translation of the C++ `main.cpp`.
 
 ## Layout
 
-- `main.go` - sections 1, 2 and 4 of the C++ `main.cpp`: configuration, the
-  sensor **Simulation** (`sensorSimulationTick()`), the interactive commands,
-  and `run()` (device and object set-up, the tick loop).
+- `main.go` - sections 1, 2, 4 and 5 of the C++ `main.cpp`: configuration
+  (including the "CHANGE ALL OF THIS BEFORE YOU SHIP" device identity), the
+  sensor **simulation** (`sensorSimulationTick()`), DeviceCommunicationControl
+  (the one extra, DM-DCC-B), the interactive commands, and `run()` (device and
+  object set-up, the tick loop).
 - `property_dispatch.go` - section 3: the `getProperty*` callbacks.
 - `cgobridge/` - the **only** package with `import "C"`. `stack.go` holds the
   cgo flags, the library search and load, and the `BACnetStack_*` wrappers;
@@ -27,7 +29,8 @@ cleverness, and keep it a faithful translation of the C++ `main.cpp`.
   `callbacks.go` the `//export`ed callbacks and the BACnet/IP transport;
   `trampolines.c` the C halves of the callbacks.
 - `common/` - cgo-free Go helper (UDP socket, IPv4, command line, BACnet
-  constants, device state), with its own version (`CommonVersion`) and
+  enumeration values, device state; not the device identity, which is in
+  `main.go`), with its own version (`CommonVersion`) and
   `common/CHANGELOG.md`. Never add `import "C"` here.
 - `tests/` - the Wire Tests, the C++ edition's `tests/` with this port's
   default port (47822) and `main.go` named where they name `main.cpp`.
@@ -67,22 +70,22 @@ go vet . ./cgobridge ./common
 `go build` does not build the stack's shared library - that is the separate
 CMake step in README "Build". CMake is the stack's only build: it no longer has
 `projects/msvs/` or `projects/linux/` (removed before `6.x` @ `29b83de6`).
-`cmake --install` puts the library in the submodule's `bin/`, where the example
+`cmake --install` puts the library in the submodule's `dist/`, where the example
 loads it from. Always a customer-interface build, never the test-tool library.
 A gcc must be on `PATH` for cgo (MinGW-w64 on Windows). Do not use `./...`: it
 walks into the submodule's own Go files. **Never commit or release the stack's
-DLL / `.so`** - it lives in the submodule's `bin/` (gitignored there), and
+DLL / `.so`** - it lives in the submodule's `dist/` (gitignored there), and
 `git ls-files | grep -iE '\.(dll|so|node|lib|a)$'` must print nothing.
 
 ## Run
 
 ```bash
-./build/BACnetExampleBSS [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"]
+./build/BACnetExampleBSS [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"] [--dcc-password <string>]
 ```
 
 The stack library is loaded at run time (the stack's `adapters/cpp/` in DLL mode,
 compiled in place by `cgobridge/stack_adapter.c`) from the executable's folder,
-else from `submodules/cas-bacnet-stack/bin/`; without it the program prints the
+else from `submodules/cas-bacnet-stack/dist/`; without it the program prints the
 series' missing-library message (rule 2b) and exits 1. Interactive commands: `h`, `q`, `u`, `d`, each followed by
 Enter.
 
@@ -92,7 +95,15 @@ Enter.
   series' colour names. Protocol_Revision 30.
 - Implement **only** what the B-SS profile requires, but serve **every required
   property** of each object.
-- The Simulation is outside the BACnet Surface. Its broken-wire hook is
+  The one exception is DM-DCC-B (DeviceCommunicationControl, `main.go`
+  section 4), an extra every example in the series carries; README and PICS
+  mark it "not required by B-SS". `--dcc-password` is read in `main.go`
+  (the Go `common/` has no password helper), and so is its `--help` line,
+  printed after the shared help. Its callback is registered through
+  `cgobridge.RegisterCallbackDeviceCommunicationControl`, like every other
+  callback here (the port does not use the stack's `adapters/golang/` yet; that
+  adapter has carried this callback since 6.3.0 - see TODO.md).
+- The sensor simulation is not BACnet code. Its broken-wire hook is
   test-only (`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE`, an environment variable) -
   never a command-line option or a menu key.
 - Every stack call's return value is checked.

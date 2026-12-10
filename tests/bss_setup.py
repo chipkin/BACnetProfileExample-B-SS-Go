@@ -26,7 +26,7 @@ sys.path.insert(0, str(REPOSITORY))
 
 import wiretest  # noqa: E402  (the vendored harness at the repository root)
 
-# Match main.go and common/constants.go (the Go port of BACnetProfileExample-B-SS-CPP's main.cpp).
+# Match main.go section 1 (the Go port of BACnetProfileExample-B-SS-CPP's main.cpp).
 DEVICE_INSTANCE = 389001
 ANALOG_INPUT = (wiretest.OBJECT_TYPE_ANALOG_INPUT, 1)             # "Bronze"
 BINARY_INPUT = (wiretest.OBJECT_TYPE_BINARY_INPUT, 1)             # "Emerald"
@@ -76,10 +76,11 @@ def fault_file_path(port):
     return Path(tempfile.gettempdir()) / f"bss-sensor-fault-{port}"
 
 
-def start_sensor(args, fault_file=None):
-    """Start the example; with `fault_file`, its broken-wire hook watches that path."""
+def start_sensor(args, fault_file=None, options=()):
+    """Start the example with `options` added to its command line; with `fault_file`, its
+    broken-wire hook watches that path."""
     environment = {SENSOR_FAULT_FILE_VARIABLE: str(fault_file)} if fault_file else None
-    return wiretest.start(args.exe, ["--port", args.port], "sensor", environment)
+    return wiretest.start(args.exe, ["--port", args.port, *options], "sensor", environment)
 
 
 class Sensor:

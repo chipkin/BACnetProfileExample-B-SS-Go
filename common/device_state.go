@@ -22,7 +22,7 @@
 // A sync.Mutex is correct here (not e.g. an atomic-per-field scheme) because
 // the CAS BACnet Stack is single-threaded by contract - nothing in this
 // example spawns a goroutine that touches the stack, and the sensor
-// Simulation runs on main()'s tick loop, so the lock is never contended by
+// simulation runs on main()'s tick loop, so the lock is never contended by
 // stack callbacks. It is there so a future goroutine (a hardware sampler,
 // say) can write these fields safely.
 // =============================================================================
@@ -40,20 +40,20 @@ type DeviceState struct {
 	// DeviceInstance is the BACnet Device instance (--deviceID, default 389001).
 	DeviceInstance uint32
 	// DeviceName is the Device object's Object_Name (--deviceName, default
-	// DeviceName in constants.go). It must be unique across the BACnet
-	// internetwork, so each unit is given its own at start-up.
+	// defaultDeviceName in main.go), set by run() at start-up. It must be
+	// unique across the BACnet internetwork, so each unit is given its own.
 	DeviceName string
 	// BacnetIPUDPPort is the BACnet/IP UDP port this device is listening on (--port).
 	BacnetIPUDPPort uint16
 
 	// The sensor objects' live values. The Get*Property callbacks only ever
-	// hand these back; main.go's sensor Simulation (and the interactive
+	// hand these back; main.go's sensor simulation (and the interactive
 	// up/down commands) are the only things that change them. On a real
 	// device your hardware sampling updates them instead.
 	//
 	// AnalogInput1Value: degrees Celsius, starts at 21.5.
 	// BinaryInput1Value: 0 = inactive, 1 = active.
-	// MultiStateInput1Value: 1..MultiStateInputNumberOfStates.
+	// MultiStateInput1Value: 1..multiStateInputNumberOfStates (main.go).
 	AnalogInput1Value     float32
 	BinaryInput1Value     uint32
 	MultiStateInput1Value uint32
@@ -76,7 +76,6 @@ var (
 	stateMu sync.Mutex
 	state   = DeviceState{
 		DeviceInstance:          389001,
-		DeviceName:              DeviceName,
 		BacnetIPUDPPort:         47808,
 		AnalogInput1Value:       21.5,
 		BinaryInput1Value:       0,

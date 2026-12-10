@@ -70,3 +70,11 @@ void cgobridge_registerGetPropertyUnsignedInteger(void) { BACnetStack_RegisterCa
 void cgobridge_registerGetPropertyCharString(void) { BACnetStack_RegisterCallbackGetPropertyCharacterString(fpCallbackGetPropertyCharString); }
 void cgobridge_registerGetPropertyBool(void) { BACnetStack_RegisterCallbackGetPropertyBool(fpCallbackGetPropertyBool); }
 void cgobridge_registerGetPropertyOctetString(void) { BACnetStack_RegisterCallbackGetPropertyOctetString(fpCallbackGetPropertyOctetString); }
+
+// DeviceCommunicationControl (DM-DCC-B, the example's one extra). The stack's
+// Go adapter has carried this callback since 6.3.0; this trampoline goes with
+// the others when the port switches to the adapter (TODO.md).
+bool fpCallbackDeviceCommunicationControl(const uint32_t deviceInstance, const uint8_t enableDisable, const char* password, const uint8_t passwordLength, const bool useTimeDuration, const uint16_t timeDuration, uint32_t* errorCode) {
+	return goCallbackDeviceCommunicationControl(deviceInstance, enableDisable, (char*)password, passwordLength, useTimeDuration, timeDuration, errorCode);
+}
+void cgobridge_registerDeviceCommunicationControl(void) { BACnetStack_RegisterCallbackDeviceCommunicationControl(fpCallbackDeviceCommunicationControl); }
