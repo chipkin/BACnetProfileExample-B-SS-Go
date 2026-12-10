@@ -21,8 +21,8 @@ CAS BACnet Stack through **cgo**, using the stack's own C++ adapter
 - **[docs/PICS.md](docs/PICS.md)** - the Protocol Implementation Conformance
   Statement: every object, every property, and who answers it.
 
-> **Versions:** this document describes **example v1.2.1**, built and verified
-> against **CAS BACnet Stack 6.0.23** (`6.x` @ `1e7dffe2b`, the shared
+> **Versions:** this document describes **example v1.3.0**, built and verified
+> against **CAS BACnet Stack 6.3.0** (`6.x` @ `343774c8d`, the shared
 > library built from the submodule with the stack's CMake, loaded at run time
 > through the stack's C++ adapter compiled in place by cgo), at **Protocol_Revision 30**, with the Go `common/` helper at **v1.2.0**
 > and `wiretest/` at **0.7.0**. Running the example prints all three versions -
@@ -364,8 +364,8 @@ Licensed customers build the library (see [Build](#build)) and put
 Expected output:
 
 ```
-BACnet B-SS (Smart Sensor) Example - Go v1.2.1
-CAS BACnet Stack version: 6.0.23.0
+BACnet B-SS (Smart Sensor) Example - Go v1.3.0
+CAS BACnet Stack version: 6.3.0.0
 Common helper (common/) version: 1.2.0
 FYI: Listening for BACnet/IP on UDP port 47822 (Network Port 1).
 TX 21 bytes to <your-subnet-broadcast>:47822 (broadcast) (Network Port 1) - Unconfirmed: I-Am

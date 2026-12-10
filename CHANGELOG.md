@@ -5,6 +5,8 @@ All notable changes to this example. The format is based on
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
 ### Added
 
 - **DeviceCommunicationControl (DM-DCC-B), an extra B-SS does not require.**
