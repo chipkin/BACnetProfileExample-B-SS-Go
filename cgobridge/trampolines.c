@@ -3,9 +3,9 @@
 //
 // trampolines.c - the C halves of the stack's callbacks
 // =============================================================================
-// WORKAROUND - ADAPTER DEFECT, cas-bacnet-stack#5303 (see TODO.md): the
-// stack's Go adapter links the stack at load time and this example loads it at
-// run time, so this example carries its own callback trampolines. Each function below has the exact signature the
+// WORKAROUND - cas-bacnet-stack#5303 (see TODO.md): the stack's Go adapter can
+// load the stack at run time since 6.4.0, but this example has not switched to
+// it yet, so it carries its own callback trampolines. Each function below has the exact signature the
 // stack's header gives the callback (the adapter's generated
 // CASBACnetStackAdapterTypes.h, included in place from the submodule), and forwards to the //export'ed Go function of the same
 // name with "go" in place of "fp" (callbacks.go).

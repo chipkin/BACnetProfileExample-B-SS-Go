@@ -49,9 +49,10 @@ cleverness, and keep it a faithful translation of the C++ `main.cpp`.
 The stack's language adapters are used **in place** from the submodule, never
 copied, regenerated or hand-written into this repository. For Go that means:
 cgo `#include`s `CASBACnetStackDLL.h` from the submodule and generates the
-bindings itself. The stack's `adapters/golang/` is an importable package at the pin, but
-it links the stack at load time and this port loads it at run time, so this
-port has not switched to it (stack #5303, see TODO.md), and `cgobridge/callbacks.go` and
+bindings itself. The stack's `adapters/golang/` is an importable package at the pin, and
+since 6.4.0 it can load the stack at run time as this port does (build tag
+`casbacnetstack_dynamic`, stack #5303). This port has not switched to it yet
+(see TODO.md), so `cgobridge/callbacks.go` and
 `cgobridge/trampolines.c` carry the callback trampolines it provides, marked as a
 workaround. Do not patch the submodule; when this port switches to the adapter,
 replace the workaround with it.
@@ -103,8 +104,8 @@ Enter.
   printed after the shared help. Its callback is registered through
   `cgobridge.RegisterCallbackDeviceCommunicationControl`, like every other
   callback here (the port does not use the stack's `adapters/golang/` yet: it has
-  carried this callback since 6.3.0, but has no run-time loading mode - stack
-  #5303, see TODO.md).
+  carried this callback since 6.3.0, and a run-time loading mode since 6.4.0 -
+  stack #5303, see TODO.md).
 - The sensor simulation is not BACnet code. Its broken-wire hook is
   test-only (`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE`, an environment variable) -
   never a command-line option or a menu key.
