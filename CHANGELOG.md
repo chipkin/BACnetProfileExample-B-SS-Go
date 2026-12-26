@@ -7,11 +7,15 @@ All notable changes to this example. The format is based on
 
 ### Changed
 
+- Updated to CAS BACnet Stack 6.x `1cafa459` (6.4.0, 2026-12-25); no example code
+  changed. The PICS Firmware Revision is now 6.4.0.0.
+- **VeriBACnet project** refreshed on stack 6.4.0: 52 tests selected, was 43. The run on 2026-12-25 (VeriBACnet 0.22.0, unattended): 35 PASS, 17 SKIP, 0 FAIL.
+  `tests/veribacnet/RESULTS.md` still describes an earlier run.
 - **Why this port keeps its own cgo bridge:** TODO.md, AGENTS.md and the
-  `cgobridge/` comments now name stack #5303. The stack's Go adapter links the
-  stack library at load time, and this example loads it at run time (to report
-  a missing library, run `--help` and `--version` without it, and find it in
-  `dist/`). The old reason, stack #3968 (the adapter did not compile), is fixed.
+  `cgobridge/` comments now name stack #5303. This example loads the stack library
+  at run time (to report a missing library, run `--help` and `--version`
+  without it, and find it in `dist/`), which the stack's Go adapter can do only
+  since 6.4.0. The port has not switched to it yet. The old reason, stack #3968 (the adapter did not compile), is fixed.
   The Wire Tests pass 67/67 on stack 6.3.0.
 
 ## [1.3.0] - 2026-12-09

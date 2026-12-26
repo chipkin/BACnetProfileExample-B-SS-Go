@@ -20,9 +20,9 @@
 // cgo cannot call a C function-pointer variable from Go, so each stack call
 // below goes through a one-line static C function in this preamble.
 //
-// WORKAROUND - ADAPTER DEFECT (cas-bacnet-stack#5303). The stack's Go adapter
-// (adapters/golang/) links the stack at load time and has no run-time loading
-// mode, so the callback trampolines it supplies are in callbacks.go and
+// WORKAROUND - cas-bacnet-stack#5303. The stack's Go adapter (adapters/golang/)
+// has a run-time loading mode since 6.4.0, but this example has not switched to
+// it yet, so the callback trampolines it supplies are in callbacks.go and
 // trampolines.c. See TODO.md.
 //
 // Every stack call in this example is in this package; common/ stays cgo-free.

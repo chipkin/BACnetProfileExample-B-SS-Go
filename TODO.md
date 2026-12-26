@@ -7,11 +7,11 @@ a line has a `ref:` tag, quote it when you contact Chipkin support.
 ## Known gaps
 
 - **This port still carries its own cgo callback trampolines** instead of using the
-  stack's importable Go adapter (`adapters/golang/`). The adapter links the stack
-  library when the program loads; this example loads it at run time, so it can
-  report a missing library, answer `--help` and `--version` without it, and find
-  it in the submodule's `dist/`. Switching waits for a run-time loading mode in
-  the adapter; then delete `cgobridge/trampolines.c` and the trampolines in
+  stack's importable Go adapter (`adapters/golang/`). This example loads the
+  stack library at run time, so it can report a missing library, answer `--help`
+  and `--version` without it, and find it in the submodule's `dist/`. The adapter
+  can do this since 6.4.0, with the build tag `casbacnetstack_dynamic`, so this
+  port can now switch to it; then delete `cgobridge/trampolines.c` and the trampolines in
   `cgobridge/callbacks.go`. (ref: stack #5303) The adapter already carries the
   DeviceCommunicationControl callback this example needs (stack #5260, 6.3.0).
 - **The Linux build and the release workflow are not verified.** The stack library is
